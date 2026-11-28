@@ -188,7 +188,7 @@
           <option value="line">Linha única</option><option value="single">Optótipo único</option>
         </select></div>
       <div class="field"><label>Escala de linhas</label>
-        <select id="scale"><option value="snellen">Snellen 20/400 → 20/10</option><option value="decimal">Decimal 0,05 → 2,0</option><option value="logmar">logMAR 1,3 → −0,3</option></select></div>
+        <select id="scale"><option value="snellen">Snellen 20/800 → 20/10</option><option value="decimal">Decimal 0,025 → 2,0</option><option value="logmar">logMAR 1,6 → −0,3</option></select></div>
       <div class="field"><label>Notação Snellen</label>
         <select id="notation"><option value="feet">20/x (pés)</option><option value="metric">6/x (metros)</option></select></div>
       <div class="toggles">
@@ -253,9 +253,9 @@ const fmt = (v, d) => v.toFixed(d).replace('.', ',').replace(/^-0,0+$/, '0,00');
    Acuidade
    ===================================================================== */
 const SCALES = {
-  snellen: [400, 250, 200, 100, 70, 50, 40, 30, 25, 20, 15, 10],
-  decimal: [0.05, 0.08, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.25, 1.6, 2.0].map((d) => 20 / d),
-  logmar:  [1.3, 1.2, 1.1, 1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.0, -0.1, -0.2, -0.3].map((l) => 20 * 10 ** l),
+  snellen: [800, 400, 250, 200, 100, 70, 50, 40, 30, 25, 20, 15, 10],
+  decimal: [0.025, 0.05, 0.08, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.25, 1.6, 2.0].map((d) => 20 / d),
+  logmar:  [1.6, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.0, -0.1, -0.2, -0.3].map((l) => 20 * 10 ** l),
 };
 const lines = () => (S.below20 ? SCALES[S.scale] : SCALES[S.scale].filter((d) => d >= 19.99));
 
@@ -284,7 +284,7 @@ function snellen(den) {
 /** Rótulo da linha conforme as notações escolhidas. */
 function label(den) {
   const p = [snellen(den)];
-  if (S.showDecimal) p.push(fmt(20 / den, 2));
+  if (S.showDecimal) { const d = 20 / den; p.push(d < 0.1 ? fmt(d, 3).replace(/0$/, '') : fmt(d, 2)); }
   if (S.showLogmar) p.push(`logMAR ${fmt(Math.log10(den / 20), 1)}`);
   if (S.showJaeger) p.push(`≈${jaeger(den)}`);
   return p.join(' · ');
