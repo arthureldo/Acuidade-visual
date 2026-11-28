@@ -50,6 +50,11 @@
   .status.ok { background: #e3f3e5; color: var(--ok); } .status.bad { background: #fde7e7; color: var(--danger); }
   .field { display: flex; align-items: center; gap: 8px; margin: 8px 0; flex-wrap: wrap; font-size: 14px; }
   .field label { min-width: 150px; }
+  input[type=text] { width: 180px; padding: 6px 8px; border: 1px solid #c9ced6; border-radius: 8px; font-size: 14px; }
+  .room { display: inline-flex; align-items: center; gap: 0; }
+  .room button.del { border-left: 0; border-radius: 0 8px 8px 0; color: #999; padding: 7px 9px; }
+  .room button.pick { border-radius: 8px 0 0 8px; }
+  .room button.pick.on { border-color: var(--accent); background: #eef2fc; }
   input[type=number] { width: 90px; padding: 6px 8px; border: 1px solid #c9ced6; border-radius: 8px; font-size: 14px; }
   select { padding: 6px 8px; border: 1px solid #c9ced6; border-radius: 8px; font-size: 14px; background: #fff; }
   button.b { padding: 7px 12px; border-radius: 8px; border: 1px solid #c9ced6; background: #fff; cursor: pointer; font-size: 14px; }
@@ -117,6 +122,12 @@
         <label><input type="checkbox" id="mirror"> Sala com espelho</label>
       </div>
       <div class="hint">Com espelho, informe o percurso total (tela → espelho → paciente) e as letras saem invertidas.</div>
+      <div class="field" style="margin-top:12px"><label>Salas salvas</label><div id="rooms" class="row-btns"></div></div>
+      <div class="field">
+        <input id="roomName" type="text" placeholder="Ex.: Consultório 1">
+        <button class="b" id="saveRoom">Salvar distância atual</button>
+      </div>
+      <div class="hint">Com refrator (Greens), a câmera não vê os olhos do paciente. Meça uma vez, com trena ou com a câmera e alguém sentado na cadeira sem o refrator, e salve como sala. Meça até o olho do paciente, não até a cadeira.</div>
     </section>
 
     <section>
@@ -125,6 +136,7 @@
       <div class="field"><button class="b" id="camToggle">Ligar câmera</button></div>
       <div class="camwrap" id="camWrap" hidden><video id="video" playsinline muted></video><canvas id="overlay"></canvas></div>
       <div id="camInfo"></div>
+      <div class="hint">Não funciona com o paciente atrás do refrator: use as salas salvas.</div>
 
       <details>
         <summary>a) Calibrar a câmera — uma vez por notebook <span id="focalStatus" class="status"></span></summary>
@@ -202,7 +214,7 @@ const DEFAULTS = {
   optotype: 'letters', scale: 'snellen', mode: 'line', duo: false,
   live: false, hud: true, lineIdx: 0,
   units: 'metric', notation: 'feet', showLogmar: false, showDecimal: true, showJaeger: false,
-  below20: true, inverted: false, isolate: false, mouse: true,
+  below20: true, inverted: false, isolate: false, mouse: true, rooms: [],
 };
 let S = { ...DEFAULTS };
 try { S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
@@ -504,6 +516,7 @@ function syncForm() {
   $('presets').querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => setDistance(+b.dataset.d)));
   $('distLabel').textContent = S.mirror ? 'Percurso tela → espelho → paciente' : 'Paciente → tela';
   $('distStatus').textContent = fmtDist(S.distanceM);
+  renderRooms();
   $('mirror').checked = S.mirror;
   $('dp').value = S.dpMm;
   $('live').checked = S.live;
@@ -545,6 +558,33 @@ const setDistance = (m) => { S.distanceM = Math.round(m * 1000) / 1000; save(); 
 $('dist').onchange = () => {
   const v = parseFloat(String($('dist').value).replace(',', '.'));
   if (v > 0) setDistance(S.units === 'imperial' ? v * FT : v);
+};
+// --- salas salvas (distância + espelho)
+function renderRooms() {
+  const box = $('rooms');
+  if (!S.rooms.length) { box.innerHTML = '<span class="hint">Nenhuma ainda.</span>'; return; }
+  box.innerHTML = S.rooms.map((r, i) => {
+    const on = Math.abs(r.distanceM - S.distanceM) < 0.005 && r.mirror === S.mirror ? ' on' : '';
+    const name = r.name.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    return `<span class="room"><button class="b pick${on}" data-i="${i}">${name} · ${fmtDist(r.distanceM)}${r.mirror ? ' · espelho' : ''}</button>` +
+           `<button class="b del" data-del="${i}" title="Apagar">×</button></span>`;
+  }).join('');
+  box.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => {
+    const r = S.rooms[+b.dataset.i];
+    S.mirror = r.mirror; setDistance(r.distanceM);
+  }));
+  box.querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => {
+    const r = S.rooms[+b.dataset.del];
+    if (confirm(`Apagar a sala "${r.name}"?`)) { S.rooms.splice(+b.dataset.del, 1); save(); renderRooms(); }
+  }));
+}
+$('saveRoom').onclick = () => {
+  const name = $('roomName').value.trim() || `Sala ${S.rooms.length + 1}`;
+  const existing = S.rooms.findIndex((r) => r.name === name);
+  const room = { name, distanceM: S.distanceM, mirror: S.mirror };
+  if (existing >= 0) S.rooms[existing] = room; else S.rooms.push(room);
+  $('roomName').value = '';
+  save(); renderRooms();
 };
 $('units').onchange = () => { S.units = $('units').value; save(); syncForm(); render(); };
 $('notation').onchange = () => { S.notation = $('notation').value; save(); render(); };
