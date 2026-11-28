@@ -78,6 +78,12 @@ Firefox ou Safari, no Windows, Mac ou Linux, sem instalar nada.
      distância = focal × DP / DP_em_pixels.
    - Rostos pequenos (3–6 m) são encontrados com recortes ampliados da
      imagem e depois acompanhados quadro a quadro.
+   - **Com refrator (Greens):** a câmera não vê o rosto. Use o **alvo no
+     celular** ([`docs/alvo.html`](docs/alvo.html), com QR code no painel):
+     dois pontos verdes sobre fundo preto, com o celular encostado no
+     refrator na altura dos olhos. A distância entre os centros é medida uma
+     vez com régua. Em teste simulado com webcam 720p, o erro ficou abaixo
+     de 0,5 % até 6 m. Também dá para guardar a distância em **salas salvas**.
 
 **Passador de slides:**
 

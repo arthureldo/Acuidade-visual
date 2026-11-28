@@ -64,6 +64,7 @@
   button:disabled { opacity: .5; cursor: default; }
   .hint { font-size: 12px; color: #6b7078; line-height: 1.45; }
   details summary { cursor: pointer; font-size: 14px; margin: 6px 0; }
+  #qr svg { display: block; margin: 8px 0; background: #fff; }
   #cardBox { margin: 10px 0; border: 1.5px solid var(--accent); background: rgba(47,91,211,.15); border-radius: 6px; }
   #ruler { height: 18px; border-left: 2px solid #333; border-right: 2px solid #333; border-bottom: 2px solid #333; margin: 6px 0; }
   .camwrap { position: relative; width: 100%; background: #111; border-radius: 8px; overflow: hidden; margin: 8px 0; aspect-ratio: 16/9; }
@@ -133,21 +134,32 @@
     <section>
       <h2>3. Medir com a câmera <span id="camStatus" class="status">desligada</span></h2>
       <div class="hint">Opcional. O MediaPipe localiza as íris e os olhos na imagem da webcam. Tudo é processado aqui no computador; nenhuma imagem é enviada.</div>
+      <div class="field"><label>A câmera procura</label>
+        <select id="camMode"><option value="face">o rosto do paciente</option><option value="target">o alvo no celular (com refrator)</option></select></div>
+      <div id="targetBox" hidden>
+        <div class="hint">Abra no celular o alvo: <b id="alvoUrl"></b></div>
+        <div id="qr"></div>
+        <div class="hint">Vire o celular na horizontal e encoste-o no refrator, na altura dos olhos do paciente, com a tela de frente para o notebook.</div>
+        <div class="field"><label>Distância entre os centros dos pontos</label><input id="targetMm" type="number" step="0.5" min="20" max="300" placeholder="ex.: 110"> mm</div>
+        <div class="hint">Meça uma vez com uma régua, na tela do celular, com o alvo aberto. Com o mesmo celular, o valor não muda.</div>
+      </div>
       <div class="field"><button class="b" id="camToggle">Ligar câmera</button></div>
       <div class="camwrap" id="camWrap" hidden><video id="video" playsinline muted></video><canvas id="overlay"></canvas></div>
       <div id="camInfo"></div>
-      <div class="hint">Não funciona com o paciente atrás do refrator: use as salas salvas.</div>
+      <div class="hint" id="faceWarn">Com o paciente atrás do refrator a câmera não vê o rosto: use o alvo no celular ou as salas salvas.</div>
 
       <details>
         <summary>a) Calibrar a câmera — uma vez por notebook <span id="focalStatus" class="status"></span></summary>
-        <div class="hint">Sente-se de frente para a tela, com os olhos à distância abaixo (meça com uma régua ou trena) e clique em Calibrar. O tamanho da íris (~11,7 mm, quase igual em todos os adultos) dá a escala.</div>
-        <div class="field"><label>Distância olhos → tela</label><input id="calDist" type="number" value="60" step="1" min="30" max="150"> cm
+        <div class="hint" id="calHint"></div>
+        <div class="field"><label id="calLabel">Distância olhos → tela</label><input id="calDist" type="number" value="60" step="1" min="30" max="150"> cm
           <button class="b" id="calibrate" disabled>Calibrar</button></div>
       </details>
 
+      <div id="faceBox">
       <div class="field"><label>DP do paciente</label><input id="dp" type="number" step="0.5" min="40" max="80"> mm
         <button class="b" id="measureDp" disabled title="Paciente a 50–80 cm da tela">Medir de perto</button></div>
       <div class="hint">DP = distância entre as pupilas. Padrão 63 mm (adultos). Para medir, o paciente olha para a tela a 50–80 cm. Cada 1 mm de erro na DP dá ~1,6 % de erro na distância.</div>
+      </div>
 
       <div class="field" style="margin-top:12px">
         <button class="b primary" id="measureDist" disabled>Medir distância do paciente</button>
@@ -214,7 +226,7 @@ const DEFAULTS = {
   optotype: 'letters', scale: 'snellen', mode: 'line', duo: false,
   live: false, hud: true, lineIdx: 0,
   units: 'metric', notation: 'feet', showLogmar: false, showDecimal: true, showJaeger: false,
-  below20: true, inverted: false, isolate: false, mouse: true, rooms: [],
+  below20: true, inverted: false, isolate: false, mouse: true, rooms: [], camMode: 'face', targetMm: null,
 };
 let S = { ...DEFAULTS };
 try { S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
@@ -420,7 +432,7 @@ function renderHud(warn) {
   ];
   hud.innerHTML = parts.map((p) => `<span>${p}</span>`).join('') + (warn ? `<span class="warn">${warn}</span>` : '');
 }
-const liveTag = () => (S.live && Cam.running ? (Cam.faceVisible() ? ' (câmera ao vivo)' : ' (câmera: rosto não visto)') : '');
+const liveTag = () => (S.live && Cam.running ? (Cam.faceVisible() ? ' (câmera ao vivo)' : ` (câmera: ${Cam.mode === 'target' ? 'alvo' : 'rosto'} não visto)`) : '');
 
 /* =====================================================================
    Teclado / passador de slides
@@ -517,6 +529,7 @@ function syncForm() {
   $('distLabel').textContent = S.mirror ? 'Percurso tela → espelho → paciente' : 'Paciente → tela';
   $('distStatus').textContent = fmtDist(S.distanceM);
   renderRooms();
+  syncCamMode();
   $('mirror').checked = S.mirror;
   $('dp').value = S.dpMm;
   $('live').checked = S.live;
@@ -559,6 +572,44 @@ $('dist').onchange = () => {
   const v = parseFloat(String($('dist').value).replace(',', '.'));
   if (v > 0) setDistance(S.units === 'imperial' ? v * FT : v);
 };
+// --- modo da câmera: rosto ou alvo no celular
+const QR_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+function loadScript(src) {
+  return new Promise((ok, fail) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = fail; document.head.appendChild(t); });
+}
+async function showAlvoLink() {
+  const url = new URL('alvo.html', location.href).href;
+  $('alvoUrl').textContent = location.protocol === 'file:' ? 'abra este app pelo site (GitHub Pages) para gerar o link do alvo' : url;
+  if (location.protocol === 'file:' || $('qr').dataset.url === url) return;
+  try {
+    if (!window.qrcode) await loadScript(QR_LIB);
+    const q = window.qrcode(0, 'M'); q.addData(url); q.make();
+    $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2 });
+    $('qr').dataset.url = url;
+  } catch {}
+}
+function syncCamMode() {
+  const t = S.camMode === 'target';
+  $('camMode').value = S.camMode;
+  $('targetBox').hidden = !t;
+  $('faceBox').hidden = t;
+  $('faceWarn').hidden = t;
+  $('targetMm').value = S.targetMm ?? '';
+  $('calLabel').textContent = t ? 'Distância alvo → tela' : 'Distância olhos → tela';
+  $('calHint').textContent = t
+    ? 'Coloque o celular com o alvo a uma distância medida com trena (ex.: 100 cm), de frente para a tela, e clique em Calibrar.'
+    : 'Sente-se de frente para a tela, com os olhos à distância abaixo (meça com uma régua ou trena) e clique em Calibrar. O tamanho da íris (~11,7 mm, quase igual em todos os adultos) dá a escala.';
+  if (t) showAlvoLink();
+}
+$('camMode').onchange = async () => {
+  S.camMode = $('camMode').value; save(); syncCamMode();
+  try { await Cam.setMode(S.camMode); } catch (e) { setCamInfo('Não foi possível carregar a detecção de rosto: ' + (e.message || e)); }
+};
+$('targetMm').onchange = () => {
+  const v = parseFloat(String($('targetMm').value).replace(',', '.'));
+  S.targetMm = v >= 20 && v <= 300 ? v : null; save(); Cam.distHistory = [];
+};
+
 // --- salas salvas (distância + espelho)
 function renderRooms() {
   const box = $('rooms');
@@ -607,7 +658,8 @@ const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 
 
 const Cam = {
   running: false, stream: null, landmarker: null,
-  track: null, retry: [], searchIdx: 0, sample: null, lastFaceAt: 0, history: [],
+  track: null, retry: [], searchIdx: 0, sample: null, lastFaceAt: 0, history: [], distHistory: [],
+  mode: S.camMode,
   crop: document.createElement('canvas'),
   faceVisible() { return performance.now() - this.lastFaceAt < 1000; },
 
@@ -628,7 +680,7 @@ const Cam = {
       video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: 'user' }, audio: false });
     video.srcObject = this.stream;
     await video.play();
-    await this.load();
+    if (this.mode === 'face') await this.load();
     this.running = true;
     this.track = null;
     this.tick();
@@ -670,7 +722,76 @@ const Cam = {
     setTimeout(() => this.tick(), Math.max(10, (this.track ? 100 : 40) - (performance.now() - t0)));
   },
 
+  setMode(mode) {
+    this.mode = mode;
+    this.sample = null; this.track = null; this.history = []; this.distHistory = [];
+    if (mode === 'face' && this.running) return this.load();
+  },
+
+  pushDistance(mm) {
+    this.distHistory.push(mm); if (this.distHistory.length > 9) this.distHistory.shift();
+  },
+
+  /** Alvo: dois pontos verdes na tela do celular; mede a distância entre os centros (sub-pixel). */
+  processTarget() {
+    const video = $('video'), vw = video.videoWidth, vh = video.videoHeight;
+    if (!vw) return;
+    const c = this.crop;
+    if (c.width !== vw || c.height !== vh) { c.width = vw; c.height = vh; }
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(video, 0, 0);
+    const px = g.getImageData(0, 0, vw, vh).data;
+    const n = vw * vh;
+    if (!this._w || this._w.length !== n) { this._w = new Uint8Array(n); this._lab = new Int32Array(n); this._stack = new Int32Array(n); }
+    const w = this._w, lab = this._lab, stack = this._stack;
+    // Peso = quanto o verde se destaca do vermelho e do azul.
+    for (let i = 0, j = 0; i < n; i++, j += 4) {
+      const gr = px[j + 1], ex = gr - Math.max(px[j], px[j + 2]);
+      w[i] = gr > 70 && ex > 45 ? Math.min(255, ex) : 0;
+    }
+    lab.fill(0);
+    const blobs = [];
+    for (let i = 0; i < n; i++) {
+      if (!w[i] || lab[i]) continue;
+      const id = blobs.length + 1;
+      let sp = 0, cnt = 0, sw = 0, sx = 0, sy = 0;
+      stack[sp++] = i; lab[i] = id;
+      while (sp) {
+        const k = stack[--sp], x = k % vw, y = (k - x) / vw, wk = w[k];
+        cnt++; sw += wk; sx += wk * x; sy += wk * y;
+        if (x > 0 && w[k - 1] && !lab[k - 1]) { lab[k - 1] = id; stack[sp++] = k - 1; }
+        if (x < vw - 1 && w[k + 1] && !lab[k + 1]) { lab[k + 1] = id; stack[sp++] = k + 1; }
+        if (y > 0 && w[k - vw] && !lab[k - vw]) { lab[k - vw] = id; stack[sp++] = k - vw; }
+        if (y < vh - 1 && w[k + vw] && !lab[k + vw]) { lab[k + vw] = id; stack[sp++] = k + vw; }
+      }
+      blobs.push({ cnt, x: sx / sw, y: sy / sw });
+    }
+    // Melhor par: dois blobs de tamanho parecido, bem separados em relação ao diâmetro.
+    const big = blobs.filter((b) => b.cnt >= 6).sort((a, b) => b.cnt - a.cnt).slice(0, 8);
+    let best = null;
+    for (let i = 0; i < big.length; i++) for (let j = i + 1; j < big.length; j++) {
+      const a = big[i], b = big[j];
+      if (Math.max(a.cnt, b.cnt) / Math.min(a.cnt, b.cnt) > 2.5) continue;
+      const sep = Math.hypot(a.x - b.x, a.y - b.y), diam = 2 * Math.sqrt(Math.max(a.cnt, b.cnt) / Math.PI);
+      if (sep < 2.5 * diam) continue;
+      const score = Math.min(a.cnt, b.cnt);
+      if (!best || score > best.score) best = { a, b, sep, score };
+    }
+    if (!best) { this.sample = null; drawTargetOverlay(null); updateCamInfo(); return; }
+    this.sample = { sepPx: best.sep, longSide: Math.max(vw, vh), res: `${vw}×${vh}` };
+    this.lastFaceAt = performance.now();
+    if (S.targetMm) this.pushDistance(this.targetDistanceMm(best.sep, this.sample.longSide));
+    drawTargetOverlay(best, vw, vh);
+    updateCamInfo();
+    onLiveSample();
+  },
+
+  targetDistanceMm(sepPx, longSide) {
+    return (S.focalNorm || DEFAULT_FOCAL_NORM) * longSide * S.targetMm / sepPx;
+  },
+
   process() {
+    if (this.mode === 'target') return this.processTarget();
     const video = $('video'), vw = video.videoWidth, vh = video.videoHeight;
     if (!vw || !this.landmarker) return;
     let reg = this.track;
@@ -714,6 +835,7 @@ const Cam = {
     this.sample = { ipdPx, irisPx, longSide: Math.max(vw, vh), res: `${vw}×${vh}` };
     this.lastFaceAt = performance.now();
     this.history.push(ipdPx); if (this.history.length > 9) this.history.shift();
+    this.pushDistance(this.distanceMm(ipdPx, this.sample.longSide));
     drawOverlay(P, vw, vh);
     updateCamInfo();
     onLiveSample();
@@ -727,13 +849,17 @@ const Cam = {
 
   /** Coleta n amostras com rosto e devolve a mediana de fn(amostra). */
   collect(n, fn, label) {
+    this.collecting = true;
     return new Promise((resolve, reject) => {
       const vals = []; let last = null; const t0 = performance.now();
       const iv = setInterval(() => {
         if (this.sample && this.sample !== last) { last = this.sample; vals.push(fn(last)); }
         setCamInfo(`${label}… ${vals.length}/${n}`);
-        if (vals.length >= n) { clearInterval(iv); resolve(median(vals)); }
-        else if (performance.now() - t0 > 15000) { clearInterval(iv); reject(new Error('Rosto não detectado de forma estável.')); }
+        if (vals.length >= n) { clearInterval(iv); this.collecting = false; resolve(median(vals)); }
+        else if (performance.now() - t0 > 15000) {
+          clearInterval(iv); this.collecting = false;
+          reject(new Error(this.mode === 'target' ? 'Alvo não encontrado de forma estável. Confira se os dois pontos verdes aparecem na imagem.' : 'Rosto não detectado de forma estável.'));
+        }
       }, 50);
     });
   },
@@ -741,14 +867,33 @@ const Cam = {
 
 window.__cam = Cam; // depuração pelo console
 
-function setCamInfo(t) { $('camInfo').textContent = t; }
+let camInfoHold = 0;
+function setCamInfo(t, holdMs = 0) { $('camInfo').textContent = t; if (holdMs) camInfoHold = performance.now() + holdMs; }
 function updateCamInfo() {
-  if (!setupOpen()) return;
+  if (!setupOpen() || Cam.collecting || performance.now() < camInfoHold) return;
   const s = Cam.sample;
+  const calib = S.focalNorm ? '' : ' (câmera não calibrada)';
+  if (Cam.mode === 'target') {
+    if (!s) { setCamInfo('Procurando os dois pontos verdes do alvo…'); return; }
+    const d = S.targetMm && Cam.distHistory.length ? ` · distância ≈ ${fmt(median(Cam.distHistory) / 1000, 2)} m${calib}` : ' · informe a distância entre os pontos (mm)';
+    setCamInfo(`Alvo ✓ · pontos a ${fmt(s.sepPx, 1)} px${d} · ${s.res}`);
+    return;
+  }
   if (!s) { setCamInfo('Procurando rosto… (olhe para a tela)'); return; }
-  const dist = Cam.distanceMm(median(Cam.history), s.longSide) / 1000;
+  const dist = median(Cam.distHistory) / 1000;
   setCamInfo(`Rosto ✓ · olhos ${fmt(s.ipdPx, 1)} px · íris ${fmt(s.irisPx, 1)} px · distância ≈ ${fmt(dist, 2)} m` +
              `${S.focalNorm ? '' : ' (câmera não calibrada)'} · ${s.res}`);
+}
+function drawTargetOverlay(best, vw, vh) {
+  const cv = $('overlay');
+  if (!setupOpen()) return;
+  if (!best) { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); return; }
+  if (cv.width !== vw || cv.height !== vh) { cv.width = vw; cv.height = vh; }
+  const g = cv.getContext('2d');
+  g.clearRect(0, 0, vw, vh);
+  g.strokeStyle = '#ff1744'; g.lineWidth = Math.max(2, vw / 500);
+  g.beginPath(); g.moveTo(best.a.x, best.a.y); g.lineTo(best.b.x, best.b.y); g.stroke();
+  for (const p of [best.a, best.b]) { g.beginPath(); g.arc(p.x, p.y, Math.max(6, vw / 150), 0, 2 * Math.PI); g.stroke(); }
 }
 function drawOverlay(P, vw, vh) {
   const cv = $('overlay');
@@ -768,8 +913,8 @@ function drawOverlay(P, vw, vh) {
 
 // Ao vivo: atualiza a distância da tabela com histerese de 3 %.
 function onLiveSample() {
-  if (!S.live || setupOpen() || S.mirror || Cam.history.length < 5) return renderHudOnly();
-  const m = Cam.distanceMm(median(Cam.history), Cam.sample.longSide) / 1000;
+  if (!S.live || setupOpen() || S.mirror || Cam.distHistory.length < 5) return renderHudOnly();
+  const m = median(Cam.distHistory) / 1000;
   if (Math.abs(m - S.distanceM) / S.distanceM > 0.03) { S.distanceM = Math.round(m * 100) / 100; save(); render(); }
   else renderHudOnly();
 }
@@ -794,7 +939,7 @@ $('camToggle').onclick = async () => {
 async function guarded(btn, fn) {
   const all = ['calibrate', 'measureDp', 'measureDist'].map($);
   all.forEach((b) => (b.disabled = true));
-  try { await fn(); } catch (e) { setCamInfo('⚠ ' + e.message); }
+  try { await fn(); } catch (e) { setCamInfo('⚠ ' + e.message, 8000); }
   finally { all.forEach((b) => (b.disabled = !Cam.running)); syncForm(); }
 }
 
@@ -802,11 +947,18 @@ async function guarded(btn, fn) {
 $('calibrate').onclick = () => guarded($('calibrate'), async () => {
   const cm = parseFloat($('calDist').value);
   if (!(cm >= 20)) throw new Error('Informe a distância em cm.');
-  const iris = await Cam.collect(40, (s) => s.irisPx, 'Calibrando');
-  const fn = iris * (cm * 10) / IRIS_MM / Cam.sample.longSide;
+  let fn;
+  if (Cam.mode === 'target') {
+    if (!S.targetMm) throw new Error('Informe antes a distância entre os pontos do alvo (mm).');
+    const sep = await Cam.collect(40, (s) => s.sepPx, 'Calibrando');
+    fn = sep * (cm * 10) / S.targetMm / Cam.sample.longSide;
+  } else {
+    const iris = await Cam.collect(40, (s) => s.irisPx, 'Calibrando');
+    fn = iris * (cm * 10) / IRIS_MM / Cam.sample.longSide;
+  }
   if (fn < 0.35 || fn > 2.5) throw new Error(`Valor improvável (${fmt(fn, 3)}). Confira a distância e tente de novo.`);
   S.focalNorm = fn; S.focalRes = Cam.sample.res; save();
-  setCamInfo(`✓ Câmera calibrada (focal ${fmt(fn * Cam.sample.longSide, 0)} px em ${Cam.sample.res}).`);
+  setCamInfo(`✓ Câmera calibrada (focal ${fmt(fn * Cam.sample.longSide, 0)} px em ${Cam.sample.res}).`, 6000);
 });
 
 // b) DP do paciente pela razão olhos/íris (não depende da distância).
@@ -815,7 +967,7 @@ $('measureDp').onclick = () => guarded($('measureDp'), async () => {
   const dp = Math.round(IRIS_MM * ratio * 2) / 2;
   if (dp < 45 || dp > 80) throw new Error(`DP improvável (${fmt(dp, 1)} mm). Aproxime o paciente (50–80 cm) e tente de novo.`);
   S.dpMm = dp; save();
-  setCamInfo(`✓ DP do paciente ≈ ${fmt(dp, 1)} mm.`);
+  setCamInfo(`✓ DP do paciente ≈ ${fmt(dp, 1)} mm.`, 6000);
 });
 
 // c) Distância do paciente no lugar do exame.
@@ -823,10 +975,17 @@ $('measureDist').onclick = () => guarded($('measureDist'), async () => {
   if (S.focalRes && Cam.sample && S.focalRes !== Cam.sample.res) {
     setCamInfo(`Atenção: a câmera foi calibrada em ${S.focalRes} e agora está em ${Cam.sample.res}.`);
   }
-  const ipd = await Cam.collect(30, (s) => s.ipdPx, 'Medindo a distância');
-  const m = Cam.distanceMm(ipd, Cam.sample.longSide) / 1000;
+  let m;
+  if (Cam.mode === 'target') {
+    if (!S.targetMm) throw new Error('Informe a distância entre os centros dos pontos do alvo (mm).');
+    const sep = await Cam.collect(30, (s) => s.sepPx, 'Medindo a distância');
+    m = Cam.targetDistanceMm(sep, Cam.sample.longSide) / 1000;
+  } else {
+    const ipd = await Cam.collect(30, (s) => s.ipdPx, 'Medindo a distância');
+    m = Cam.distanceMm(ipd, Cam.sample.longSide) / 1000;
+  }
   setDistance(m);
-  setCamInfo(`✓ Distância medida: ${fmt(m, 2)} m${S.focalNorm ? '' : ' (câmera não calibrada: valor aproximado)'}.`);
+  setCamInfo(`✓ Distância medida: ${fmt(m, 2)} m${S.focalNorm ? '' : ' (câmera não calibrada: valor aproximado)'}.`, 6000);
 });
 
 /* =====================================================================
