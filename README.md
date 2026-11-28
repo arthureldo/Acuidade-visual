@@ -91,6 +91,8 @@ Firefox ou Safari, no Windows, Mac ou Linux, sem instalar nada.
 |---|---|
 | PgDn / → / ↓ / Espaço | Linha menor |
 | PgUp / ← / ↑ | Linha maior |
+| **Segurar** avançar (→/PgDn) ~0,6 s | Sortear letras (passadores de 2 botões, ex.: Logitech Spotlight) |
+| **Segurar** voltar (←/PgUp) ~0,6 s | Trocar o modo de visualização |
 | B ou `.` (botão de tela preta) | Sortear letras |
 | F5 (botão de apresentação) | Modo: tabela / coluna / linha / optótipo |
 | 1–9, 0 | Ir para uma linha |

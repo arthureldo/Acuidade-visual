@@ -33,6 +33,9 @@
   #hud { position: fixed; left: 12px; bottom: 10px; right: 12px; font-size: 12px; color: #b0b0b0;
     display: flex; gap: 18px; flex-wrap: wrap; pointer-events: none; }
   #hud .warn { color: #e08a00; }
+  #toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); font-size: 13px; color: #9a9a9a;
+    opacity: 0; transition: opacity .25s; pointer-events: none; }
+  #toast.show { opacity: 1; }
   #gear { position: fixed; top: 10px; right: 12px; border: 0; background: transparent; font-size: 22px;
     color: #c8c8c8; cursor: pointer; }
   #gear:hover { color: #666; }
@@ -82,6 +85,7 @@
 
 <div id="chart"></div>
 <div id="hud"></div>
+<div id="toast"></div>
 <button id="gear" title="Configurações (tecla C)">⚙</button>
 
 <div id="setup">
@@ -199,9 +203,12 @@
 
     <section>
       <h2>Teclas (passador de slides)</h2>
+      <div class="hint" style="margin-bottom:6px">Logitech Spotlight: toque em avançar/voltar troca a linha; segurar ~0,6 s sorteia letras / troca o modo. Com o Logi Options+, o botão de cima (destaque/lupa) serve para apontar uma letra na tabela.</div>
       <table class="keys">
         <tr><td><kbd>PgDn</kbd> <kbd>→</kbd> <kbd>↓</kbd> <kbd>Espaço</kbd></td><td>Linha menor</td></tr>
         <tr><td><kbd>PgUp</kbd> <kbd>←</kbd> <kbd>↑</kbd></td><td>Linha maior</td></tr>
+        <tr><td><b>Segurar</b> avançar (<kbd>→</kbd>/<kbd>PgDn</kbd>)</td><td>Sortear outras letras</td></tr>
+        <tr><td><b>Segurar</b> voltar (<kbd>←</kbd>/<kbd>PgUp</kbd>)</td><td>Trocar o modo de visualização</td></tr>
         <tr><td><kbd>B</kbd> <kbd>.</kbd> (tela preta do passador)</td><td>Sortear outras letras</td></tr>
         <tr><td><kbd>F5</kbd> (botão de apresentação)</td><td>Alternar modo: tabela / coluna / linha / optótipo</td></tr>
         <tr><td><kbd>1</kbd>…<kbd>9</kbd> <kbd>0</kbd></td><td>Ir direto para uma linha</td></tr>
@@ -451,11 +458,24 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   const k = e.key;
+  // Botões do passador: toque = trocar linha; segurar = sortear (avançar) ou trocar modo (voltar).
+  if (NEXT_KEYS.includes(k) || BACK_KEYS.includes(k)) {
+    e.preventDefault();
+    if (e.repeat || held) return;
+    const isNext = NEXT_KEYS.includes(k);
+    held = { key: k, isNext, fired: false };
+    held.timer = setTimeout(() => {
+      if (!held) return;
+      held.fired = true;
+      if (isNext) { shuffle(); toast('Letras sorteadas'); } else { cycleMode(); toast(MODE_NAMES[S.mode]); }
+    }, HOLD_MS);
+    return;
+  }
   let handled = true;
-  if (['PageDown', 'ArrowRight', 'ArrowDown', ' ', 'Enter'].includes(k)) move(+1);
-  else if (['PageUp', 'ArrowLeft', 'ArrowUp', 'Backspace'].includes(k)) move(-1);
+  if (['ArrowDown', ' ', 'Enter'].includes(k)) move(+1);
+  else if (['ArrowUp', 'Backspace'].includes(k)) move(-1);
   else if (['b', 'B', '.', ','].includes(k)) shuffle();
-  else if (k === 'F5' || k === 'Tab') { S.mode = MODES[(MODES.indexOf(S.mode) + 1) % MODES.length]; symbolsByLine = {}; save(); render(); }
+  else if (k === 'F5' || k === 'Tab') cycleMode();
   else if (/^[0-9]$/.test(k)) { S.lineIdx = k === '0' ? 9 : +k - 1; symbolsByLine = {}; save(); render(); }
   else if (k === 'm' || k === 'M') { S.mirror = !S.mirror; save(); syncForm(); render(); }
   else if (k === 'd' || k === 'D') { S.duo = !S.duo; save(); syncForm(); render(); }
@@ -467,6 +487,23 @@ document.addEventListener('keydown', (e) => {
   else handled = false;
   if (handled) e.preventDefault();
 });
+const HOLD_MS = 600;
+const NEXT_KEYS = ['PageDown', 'ArrowRight'], BACK_KEYS = ['PageUp', 'ArrowLeft'];
+let held = null;
+document.addEventListener('keyup', (e) => {
+  if (!held || e.key !== held.key) return;
+  clearTimeout(held.timer);
+  if (!held.fired && !setupOpen()) move(held.isNext ? +1 : -1);
+  held = null;
+});
+addEventListener('blur', () => { if (held) { clearTimeout(held.timer); held = null; } });
+function cycleMode() { S.mode = MODES[(MODES.indexOf(S.mode) + 1) % MODES.length]; symbolsByLine = {}; save(); render(); }
+let toastTimer;
+function toast(t) {
+  const el = $('toast');
+  el.textContent = t; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1200);
+}
 const isTyping = (e) => ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName);
 
 function toggleFullscreen() {
