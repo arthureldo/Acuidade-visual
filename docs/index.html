@@ -14,15 +14,17 @@
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
 
   /* ---------- tabela ---------- */
-  #chart { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #fff; }
+  #chart { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #fff; color: #000; }
+  #chart.inv { background: #000; color: #fff; }
+  #chart.inv ~ #gear { color: #444; }
   #chart.hide-cursor { cursor: none; }
   .row { display: flex; align-items: center; justify-content: center; }
   .multi { display: flex; flex-direction: column; align-items: center; }
   .multi .line { display: flex; align-items: center; position: relative; }
   .multi .line .mark { position: absolute; left: -44px; top: 50%; transform: translateY(-50%);
     width: 0; height: 0; border-top: 9px solid transparent; border-bottom: 9px solid transparent; border-left: 14px solid #c9c9c9; }
-  .multi .line .lbl { position: absolute; right: -96px; top: 50%; transform: translateY(-50%); font-size: 12px; color: #c4c4c4; white-space: nowrap; }
-  .duo { position: absolute; inset: 0; display: flex; }
+  .multi .line .lbl { position: absolute; left: calc(100% + 36px); top: 50%; transform: translateY(-50%); font-size: 12px; color: #c4c4c4; white-space: nowrap; }
+  .duo { position: absolute; inset: 0; display: flex; color: #000; }
   .duo > div { flex: 1; display: flex; align-items: center; justify-content: center; }
   .duo .red { background: #d40000; } .duo .green { background: #00a03c; }
   .msg { max-width: 640px; text-align: center; color: #777; font-size: 20px; line-height: 1.5; padding: 24px; }
@@ -66,6 +68,8 @@
   table.keys { font-size: 13px; border-collapse: collapse; width: 100%; }
   table.keys td { padding: 3px 4px; vertical-align: top; }
   .row-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .toggles { display: grid; gap: 8px; font-size: 14px; margin: 12px 0 8px; }
+  .multi .line { cursor: default; }
 </style>
 </head>
 <body>
@@ -105,12 +109,10 @@
       <h2>2. Distância <span id="distStatus" class="status"></span></h2>
       <div class="field">
         <label id="distLabel">Paciente → tela</label>
-        <input id="dist" type="number" step="0.05" min="0.3" max="20"> m
+        <input id="dist" type="number" step="0.05" min="0.3" max="60"> <span id="distUnit">m</span>
+        <select id="units"><option value="metric">metros</option><option value="imperial">pés</option></select>
       </div>
-      <div class="row-btns">
-        <button class="b" data-d="3">3 m</button><button class="b" data-d="4">4 m</button>
-        <button class="b" data-d="5">5 m</button><button class="b" data-d="6">6 m</button>
-      </div>
+      <div class="row-btns" id="presets"></div>
       <div class="field">
         <label><input type="checkbox" id="mirror"> Sala com espelho</label>
       </div>
@@ -143,13 +145,32 @@
 
     <section>
       <h2>4. Tabela</h2>
-      <div class="field"><label>Optótipos</label>
-        <select id="optotype"><option value="letters">Letras (Sloan)</option><option value="E">E direcional</option></select></div>
+      <div class="field"><label>Optótipo</label>
+        <select id="optotype">
+          <option value="letters">Letras (Sloan)</option><option value="numbers">Números</option>
+          <option value="hotv">HOTV</option><option value="figures">Figuras infantis</option>
+          <option value="E">E direcional</option><option value="landolt">C de Landolt</option>
+        </select></div>
+      <div class="field"><label>Modo de visualização</label>
+        <select id="mode">
+          <option value="chart">Tabela completa</option><option value="column">Coluna única</option>
+          <option value="line">Linha única</option><option value="single">Optótipo único</option>
+        </select></div>
       <div class="field"><label>Escala de linhas</label>
         <select id="scale"><option value="snellen">Snellen 20/200 → 20/10</option><option value="decimal">Decimal 0,1 → 2,0</option><option value="logmar">logMAR 1,0 → −0,3</option></select></div>
-      <div class="field"><label>Modo</label>
-        <select id="mode"><option value="line">Uma linha</option><option value="single">Uma letra</option><option value="chart">Várias linhas</option></select></div>
-      <div class="field"><label><input type="checkbox" id="duo"> Duocromo (vermelho / verde)</label></div>
+      <div class="field"><label>Notação Snellen</label>
+        <select id="notation"><option value="feet">20/x (pés)</option><option value="metric">6/x (metros)</option></select></div>
+      <div class="toggles">
+        <label><input type="checkbox" id="showDecimal"> Mostrar decimal</label>
+        <label><input type="checkbox" id="showLogmar"> Mostrar logMAR</label>
+        <label><input type="checkbox" id="showJaeger"> Mostrar Jaeger (equivalência aproximada)</label>
+        <label><input type="checkbox" id="below20"> Mostrar linhas abaixo de 20/20</label>
+        <label><input type="checkbox" id="inverted"> Branco sobre preto</label>
+        <label><input type="checkbox" id="isolate"> Isolamento de linha (tabela/coluna mostram só a linha marcada)</label>
+        <label><input type="checkbox" id="duo"> Duocromo (vermelho / verde)</label>
+        <label><input type="checkbox" id="mouse"> Controle pelo mouse (rolar = trocar linha · clicar numa linha = marcá-la)</label>
+      </div>
+      <div class="hint">Brilho: deixe o brilho da tela no máximo. O navegador não consegue ajustá-lo sozinho.</div>
     </section>
 
     <section>
@@ -158,9 +179,9 @@
         <tr><td><kbd>PgDn</kbd> <kbd>→</kbd> <kbd>↓</kbd> <kbd>Espaço</kbd></td><td>Linha menor</td></tr>
         <tr><td><kbd>PgUp</kbd> <kbd>←</kbd> <kbd>↑</kbd></td><td>Linha maior</td></tr>
         <tr><td><kbd>B</kbd> <kbd>.</kbd> (tela preta do passador)</td><td>Sortear outras letras</td></tr>
-        <tr><td><kbd>F5</kbd> (botão de apresentação)</td><td>Alternar modo: linha / letra / várias linhas</td></tr>
+        <tr><td><kbd>F5</kbd> (botão de apresentação)</td><td>Alternar modo: tabela / coluna / linha / optótipo</td></tr>
         <tr><td><kbd>1</kbd>…<kbd>9</kbd> <kbd>0</kbd></td><td>Ir direto para uma linha</td></tr>
-        <tr><td><kbd>M</kbd> espelho · <kbd>D</kbd> duocromo · <kbd>H</kbd> informações · <kbd>F</kbd> tela cheia · <kbd>C</kbd> configurações</td><td></td></tr>
+        <tr><td><kbd>M</kbd> espelho · <kbd>D</kbd> duocromo · <kbd>I</kbd> branco/preto · <kbd>L</kbd> isolar linha · <kbd>H</kbd> informações · <kbd>F</kbd> tela cheia · <kbd>C</kbd> configurações</td><td></td></tr>
       </table>
     </section>
 
@@ -180,6 +201,8 @@ const DEFAULTS = {
   dpMm: 63, focalNorm: null, focalRes: null,
   optotype: 'letters', scale: 'snellen', mode: 'line', duo: false,
   live: false, hud: true, lineIdx: 0,
+  units: 'metric', notation: 'feet', showLogmar: false, showDecimal: true, showJaeger: false,
+  below20: true, inverted: false, isolate: false, mouse: true,
 };
 let S = { ...DEFAULTS };
 try { S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
@@ -199,43 +222,96 @@ const SCALES = {
   decimal: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.25, 1.6, 2.0].map((d) => 20 / d),
   logmar:  [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.0, -0.1, -0.2, -0.3].map((l) => 20 * 10 ** l),
 };
-const lines = () => SCALES[S.scale];
+const lines = () => (S.below20 ? SCALES[S.scale] : SCALES[S.scale].filter((d) => d >= 19.99));
 
 /** Altura (mm) da linha 20/x: 5 minutos de arco × (x/20). */
 function heightMm(distMm, den) {
   const rad = (5 * den / 20) / 60 * Math.PI / 180;
   return 2 * distMm * Math.tan(rad / 2);
 }
-function describe(den) {
-  const dec = 20 / den, lm = Math.log10(den / 20), met = 6 * den / 20;
-  const metS = Math.abs(met - Math.round(met)) < 0.05 ? Math.round(met) : fmt(met, 1);
-  return `20/${Math.round(den)} · 6/${metS} · decimal ${fmt(dec, 2)} · logMAR ${fmt(lm, 1)}`;
+
+// Jaeger não é padronizado: equivalência aproximada mais usada.
+const JAEGER = [[20, 'J1+'], [25, 'J1'], [30, 'J2'], [40, 'J3'], [50, 'J5'], [60, 'J6'], [70, 'J7'],
+                [80, 'J8'], [100, 'J10'], [125, 'J11'], [160, 'J14'], [200, 'J16']];
+function jaeger(den) {
+  if (den < 20) return 'J1+';
+  let best = JAEGER[0];
+  for (const j of JAEGER) if (Math.abs(Math.log(j[0] / den)) < Math.abs(Math.log(best[0] / den))) best = j;
+  return best[1];
 }
+function snellen(den) {
+  if (S.notation === 'metric') {
+    const m = 6 * den / 20;
+    return `6/${Math.abs(m - Math.round(m)) < 0.05 ? Math.round(m) : fmt(m, 1)}`;
+  }
+  return `20/${Math.round(den)}`;
+}
+/** Rótulo da linha conforme as notações escolhidas. */
+function label(den) {
+  const p = [snellen(den)];
+  if (S.showDecimal) p.push(fmt(20 / den, 2));
+  if (S.showLogmar) p.push(`logMAR ${fmt(Math.log10(den / 20), 1)}`);
+  if (S.showJaeger) p.push(`≈${jaeger(den)}`);
+  return p.join(' · ');
+}
+const FT = 0.3048;
+const fmtDist = (m) => (S.units === 'imperial' ? `${fmt(m / FT, 1)} pés` : `${fmt(m, 2)} m`);
 const cssPxPerMm = () => S.physPxPerMm ? S.physPxPerMm / devicePixelRatio : null;
 
 /* =====================================================================
    Optótipos (grade 5×5, traço = 1 unidade) em SVG
    ===================================================================== */
-const LETTERS = 'CDHKNOVZ'.split('');
-const EDIRS = [0, 90, 180, 270];
+const ST = 'fill="none" stroke="currentColor" stroke-width="1"';
 const SHAPES = {
-  C: '<path d="M4.4328 3.0141A2 2 0 1 1 4.4328 1.9859" fill="none" stroke="#000" stroke-width="1"/>',
-  D: '<rect width="1" height="5"/><rect x="0.5" width="2.1" height="1"/><rect x="0.5" y="4" width="2.1" height="1"/><path d="M2.5 0.5A2 2 0 0 1 2.5 4.5" fill="none" stroke="#000" stroke-width="1"/>',
+  // Letras Sloan
+  C: `<path d="M4.4328 3.0141A2 2 0 1 1 4.4328 1.9859" ${ST}/>`,
+  D: `<rect width="1" height="5"/><rect x="0.5" width="2.1" height="1"/><rect x="0.5" y="4" width="2.1" height="1"/><path d="M2.5 0.5A2 2 0 0 1 2.5 4.5" ${ST}/>`,
   H: '<rect width="1" height="5"/><rect x="4" width="1" height="5"/><rect x="0.5" y="2" width="4" height="1"/>',
   K: '<rect width="1" height="5"/><polygon points="0.5,2.32 3.6,0 5,0 0.5,3.83"/><polygon points="1.6,2.6 2.3,1.95 5,5 3.75,5"/>',
-  N: '<rect width="1" height="5"/><rect x="4" width="1" height="5"/><line x1="0.6" y1="0" x2="4.4" y2="5" stroke="#000" stroke-width="1.28"/>',
-  O: '<circle cx="2.5" cy="2.5" r="2" fill="none" stroke="#000" stroke-width="1"/>',
+  N: '<rect width="1" height="5"/><rect x="4" width="1" height="5"/><line x1="0.6" y1="0" x2="4.4" y2="5" stroke="currentColor" stroke-width="1.28"/>',
+  O: `<circle cx="2.5" cy="2.5" r="2" ${ST}/>`,
   V: '<polygon points="0,0 1.08,0 2.5,3.55 3.92,0 5,0 3,5 2,5"/>',
   Z: '<rect width="5" height="1"/><rect y="4" width="5" height="1"/><polygon points="3.823,0.9 5.123,0.9 1.177,4.1 -0.123,4.1"/>',
+  T: '<rect width="5" height="1"/><rect x="2" y="0.5" width="1" height="4.5"/>',
   E: '<rect width="1" height="5"/><rect width="5" height="1"/><rect y="2" width="5" height="1"/><rect y="4" width="5" height="1"/>',
+  // Números
+  N2: `<path ${ST} d="M0.6 1.6C0.6 0.2 4.4 0.1 4.4 1.7C4.4 3 1.2 3.4 0.5 4.5"/><rect y="4" width="5" height="1"/>`,
+  N3: `<path ${ST} d="M0.2 0.5H4.3L2.2 2.25"/><path ${ST} d="M1.9 2.25C3.3 2.1 4.5 2.6 4.5 3.4C4.5 4.6 1.6 4.8 0.4 3.8"/>`,
+  N4: '<rect x="3" width="1" height="5"/><polygon points="3.1,0 4,0 4,0.9 1.45,3.5 0,3.5"/><rect y="3" width="5" height="1"/><polygon points="0,3 3.3,0 3.3,1.3 1.4,3"/>',
+  N5: `<rect x="0.6" width="4.2" height="1"/><rect x="0.6" width="1" height="2.6"/><path ${ST} d="M1.1 2.35C2 1.75 4.5 1.65 4.5 3.3C4.5 4.8 1.4 4.8 0.4 3.9"/>`,
+  N6: `<circle ${ST} cx="2.5" cy="3.25" r="1.25"/><path ${ST} d="M3.9 0.7C2.2 0.2 0.6 1.3 1.25 3.4"/>`,
+  N7: '<rect width="5" height="1"/><polygon points="3.85,0.5 5,0.5 2.2,5 1,5"/>',
+  N8: `<circle ${ST} cx="2.5" cy="1.4" r="0.9"/><circle ${ST} cx="2.5" cy="3.5" r="1"/>`,
+  N9: `<g transform="rotate(180 2.5 2.5)"><circle ${ST} cx="2.5" cy="3.25" r="1.25"/><path ${ST} d="M3.9 0.7C2.2 0.2 0.6 1.3 1.25 3.4"/></g>`,
+  // Figuras infantis (contorno com traço de 1 unidade)
+  casa: `<path ${ST} stroke-linejoin="miter" d="M0.7 4.5V2.3L2.5 0.75L4.3 2.3V4.5Z"/>`,
+  coracao: `<path ${ST} stroke-linejoin="round" d="M2.5 4.4L0.75 2.4C-0.1 1.4 0.6 0.5 1.5 0.5C2 0.5 2.4 0.85 2.5 1.3C2.6 0.85 3 0.5 3.5 0.5C4.4 0.5 5.1 1.4 4.25 2.4Z"/>`,
+  quadrado: `<rect ${ST} x="0.5" y="0.5" width="4" height="4"/>`,
+  circulo: `<circle ${ST} cx="2.5" cy="2.5" r="2"/>`,
 };
+const POOLS = {
+  letters: 'CDHKNOVZ'.split(''),
+  numbers: ['N2', 'N3', 'N4', 'N5', 'N6', 'N7', 'N8', 'N9'],
+  hotv: ['H', 'O', 'T', 'V'],
+  figures: ['casa', 'coracao', 'quadrado', 'circulo'],
+  E: [0, 90, 180, 270].map((d) => 'E:' + d),
+  landolt: [0, 45, 90, 135, 180, 225, 270, 315].map((d) => 'L:' + d),
+};
+let maskSeq = 0;
 function svg(sym, px) {
-  const inner = typeof sym === 'number'
-    ? `<g transform="rotate(${sym} 2.5 2.5)">${SHAPES.E}</g>` : SHAPES[sym];
-  return `<svg class="opt" width="${px}" height="${px}" viewBox="0 0 5 5" shape-rendering="geometricPrecision">${inner}</svg>`;
+  let inner;
+  if (sym.startsWith('E:')) inner = `<g transform="rotate(${sym.slice(2)} 2.5 2.5)">${SHAPES.E}</g>`;
+  else if (sym.startsWith('L:')) {
+    // Anel com abertura de 1 unidade (paralela), girada em 8 direções.
+    const id = 'lm' + (++maskSeq);
+    inner = `<g transform="rotate(${sym.slice(2)} 2.5 2.5)"><mask id="${id}" maskUnits="userSpaceOnUse" x="-1" y="-1" width="7" height="7">` +
+            `<rect x="-1" y="-1" width="7" height="7" fill="#fff"/><rect x="2.4" y="2" width="2.7" height="1" fill="#000"/></mask>` +
+            `<circle cx="2.5" cy="2.5" r="2" ${ST} mask="url(#${id})"/></g>`;
+  } else inner = SHAPES[sym];
+  return `<svg class="opt" width="${px}" height="${px}" viewBox="0 0 5 5" fill="currentColor" shape-rendering="geometricPrecision">${inner}</svg>`;
 }
 function randomSymbols(n) {
-  const pool = S.optotype === 'E' ? EDIRS : LETTERS;
+  const pool = POOLS[S.optotype] || POOLS.letters;
   const out = [];
   while (out.length < n) {
     const s = pool[Math.floor(Math.random() * pool.length)];
@@ -252,7 +328,10 @@ function shuffle() { symbolsByLine = {}; render(); }
 /* =====================================================================
    Desenho da tabela
    ===================================================================== */
-let chartTop = 0; // primeira linha visível no modo "várias linhas"
+let chartTop = 0; // primeira linha visível nos modos tabela / coluna
+const MODES = ['chart', 'column', 'line', 'single'];
+const MODE_NAMES = { chart: 'tabela completa', column: 'coluna única', line: 'linha única', single: 'optótipo único' };
+const isMulti = () => S.mode === 'chart' || S.mode === 'column';
 
 function render() {
   const chart = $('chart');
@@ -261,28 +340,33 @@ function render() {
   S.lineIdx = Math.max(0, Math.min(L.length - 1, S.lineIdx));
   const distMm = S.distanceM * 1000;
   let warn = '';
+  chart.classList.toggle('inv', S.inverted && !S.duo);
 
   if (!ppm) {
     chart.innerHTML = `<div class="msg">Configure o tamanho da tela antes de começar.<br>Pressione <b>C</b>.</div>`;
     return renderHud('');
   }
   const W = innerWidth, H = innerHeight;
-  const halves = S.duo ? 2 : 1;
-  const areaW = W / halves;
+  const areaW = W / (S.duo ? 2 : 1);
   const sizeOf = (i) => heightMm(distMm, L[i]) * ppm;
-  const fitCount = (h) => Math.min(5, Math.floor((areaW * 0.92 + h) / (2 * h)));
+  // Nos modos com várias linhas, reserva espaço lateral para a seta e os rótulos.
+  const usableW = areaW * (isMulti() && S.hud && !S.duo ? 0.6 : 0.92);
+  const fitCount = (h) => Math.min(5, Math.floor((usableW + h) / (2 * h)));
+  const perLine = (h) => (S.mode === 'column' || S.mode === 'single' ? (h <= areaW * 0.9 ? 1 : 0) : fitCount(h));
   const flip = S.mirror ? 'transform:scaleX(-1);' : '';
+  const row = (i, h, n) => symbolsFor(i).slice(0, n)
+    .map((s, k) => (k ? `<span style="width:${h}px;flex:none"></span>` : '') + svg(s, h)).join('');
 
   let content;
   const h = sizeOf(S.lineIdx);
-  if (S.mode === 'chart') {
+  if (isMulti()) {
     // Várias linhas a partir de chartTop, até encher a altura.
     if (S.lineIdx < chartTop) chartTop = S.lineIdx;
     const build = (top) => {
       const rows = []; let used = 0;
       for (let i = top; i < L.length; i++) {
         const hi = sizeOf(i), gap = rows.length ? Math.max(hi, 6) : 0;
-        if (used + gap + hi > H * 0.86 || fitCount(hi) < 1) { if (rows.length) break; else continue; }
+        if (used + gap + hi > H * 0.86 || perLine(hi) < 1) { if (rows.length) break; else continue; }
         used += gap + hi; rows.push({ i, hi, gap });
       }
       return rows;
@@ -290,24 +374,21 @@ function render() {
     let rows = build(chartTop);
     while (rows.length && rows[rows.length - 1].i < S.lineIdx) { chartTop++; rows = build(chartTop); }
     const html = rows.map(({ i, hi, gap }) => {
-      const n = fitCount(hi), sp = hi;
-      const letters = symbolsFor(i).slice(0, n).map((s, k) => (k ? `<span style="width:${sp}px;flex:none"></span>` : '') + svg(s, hi)).join('');
-      return `<div class="line" style="margin-top:${gap}px">${i === S.lineIdx && S.hud ? '<div class="mark"></div>' : ''}${letters}` +
-             `${S.hud ? `<div class="lbl">20/${Math.round(L[i])}</div>` : ''}</div>`;
+      const hidden = S.isolate && i !== S.lineIdx ? 'visibility:hidden;' : '';
+      return `<div class="line" data-i="${i}" style="margin-top:${gap}px;${hidden}">` +
+             `${i === S.lineIdx && S.hud ? '<div class="mark"></div>' : ''}${row(i, hi, perLine(hi))}` +
+             `${S.hud ? `<div class="lbl">${label(L[i])}</div>` : ''}</div>`;
     }).join('');
     content = rows.length ? `<div class="multi" style="${flip}">${html}</div>` : null;
   } else {
-    const n = S.mode === 'single' ? 1 : fitCount(h);
-    if (n >= 1 && h <= H * 0.9) {
-      const letters = symbolsFor(S.lineIdx).slice(0, n).map((s, k) => (k ? `<span style="width:${h}px;flex:none"></span>` : '') + svg(s, h)).join('');
-      content = `<div class="row" style="${flip}">${letters}</div>`;
-    }
+    const n = perLine(h);
+    if (n >= 1 && h <= H * 0.9) content = `<div class="row" style="${flip}">${row(S.lineIdx, h, n)}</div>`;
   }
   if (!content) {
-    content = `<div class="msg">A linha 20/${Math.round(L[S.lineIdx])} não cabe nesta tela a ${fmt(S.distanceM, 2)} m.<br>` +
+    content = `<div class="msg">A linha ${snellen(L[S.lineIdx])} não cabe nesta tela a ${fmtDist(S.distanceM)}.<br>` +
               `Use uma linha menor (<b>PgDn</b>) ou uma tela maior.</div>`;
   }
-  if (h * devicePixelRatio < 10) warn = 'Letra com menos de 10 pixels: abaixo da resolução confiável da tela.';
+  if (h * devicePixelRatio < 10) warn = 'Optótipo com menos de 10 pixels: abaixo da resolução confiável da tela.';
 
   chart.innerHTML = S.duo
     ? `<div class="duo"><div class="red">${content}</div><div class="green">${content}</div></div>`
@@ -320,9 +401,9 @@ function renderHud(warn) {
   if (!S.hud) { hud.innerHTML = ''; return; }
   const L = lines();
   const parts = [
-    describe(L[S.lineIdx]),
-    `${S.mirror ? 'percurso c/ espelho' : 'distância'} ${fmt(S.distanceM, 2)} m${liveTag()}`,
-    `modo: ${{ line: 'linha', single: 'letra', chart: 'várias linhas' }[S.mode]}`,
+    label(L[S.lineIdx]),
+    `${S.mirror ? 'percurso c/ espelho' : 'distância'} ${fmtDist(S.distanceM)}${liveTag()}`,
+    MODE_NAMES[S.mode],
     'C = configurar · H = ocultar',
   ];
   hud.innerHTML = parts.map((p) => `<span>${p}</span>`).join('') + (warn ? `<span class="warn">${warn}</span>` : '');
@@ -335,11 +416,10 @@ const liveTag = () => (S.live && Cam.running ? (Cam.faceVisible() ? ' (câmera a
 function move(delta) {
   const L = lines();
   const next = Math.max(0, Math.min(L.length - 1, S.lineIdx + delta));
-  if (next !== S.lineIdx) { S.lineIdx = next; if (S.mode !== 'chart') symbolsByLine = {}; save(); }
+  if (next !== S.lineIdx) { S.lineIdx = next; if (!isMulti()) symbolsByLine = {}; save(); }
   else if (S.mode === 'single') symbolsByLine = {};
   render();
 }
-const MODES = ['line', 'single', 'chart'];
 
 document.addEventListener('keydown', (e) => {
   if (setupOpen()) {
@@ -351,10 +431,12 @@ document.addEventListener('keydown', (e) => {
   if (['PageDown', 'ArrowRight', 'ArrowDown', ' ', 'Enter'].includes(k)) move(+1);
   else if (['PageUp', 'ArrowLeft', 'ArrowUp', 'Backspace'].includes(k)) move(-1);
   else if (['b', 'B', '.', ','].includes(k)) shuffle();
-  else if (k === 'F5' || k === 'Tab') { S.mode = MODES[(MODES.indexOf(S.mode) + 1) % 3]; symbolsByLine = {}; save(); render(); }
+  else if (k === 'F5' || k === 'Tab') { S.mode = MODES[(MODES.indexOf(S.mode) + 1) % MODES.length]; symbolsByLine = {}; save(); render(); }
   else if (/^[0-9]$/.test(k)) { S.lineIdx = k === '0' ? 9 : +k - 1; symbolsByLine = {}; save(); render(); }
   else if (k === 'm' || k === 'M') { S.mirror = !S.mirror; save(); syncForm(); render(); }
   else if (k === 'd' || k === 'D') { S.duo = !S.duo; save(); syncForm(); render(); }
+  else if (k === 'i' || k === 'I') { S.inverted = !S.inverted; save(); syncForm(); render(); }
+  else if (k === 'l' || k === 'L') { S.isolate = !S.isolate; save(); syncForm(); render(); }
   else if (k === 'h' || k === 'H') { S.hud = !S.hud; save(); render(); }
   else if (k === 'f' || k === 'F') toggleFullscreen();
   else if (k === 'c' || k === 'C') openSetup();
@@ -376,6 +458,20 @@ document.addEventListener('mousemove', () => {
   cursorTimer = setTimeout(() => $('chart').classList.add('hide-cursor'), 2000);
 });
 addEventListener('resize', render);
+// Mouse / touchpad: rolar troca a linha; clicar numa linha a marca (tabela e coluna).
+let wheelAt = 0;
+$('chart').addEventListener('wheel', (e) => {
+  if (!S.mouse) return;
+  e.preventDefault();
+  const now = performance.now();
+  if (now - wheelAt < 250) return;
+  wheelAt = now;
+  move(e.deltaY > 0 ? 1 : -1);
+}, { passive: false });
+$('chart').addEventListener('click', (e) => {
+  const ln = S.mouse && e.target.closest('.line');
+  if (ln) { S.lineIdx = +ln.dataset.i; save(); render(); }
+});
 // Zoom do navegador muda o devicePixelRatio: redesenha.
 (function watchDpr() {
   matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { render(); drawCard(); watchDpr(); }, { once: true });
@@ -384,6 +480,7 @@ addEventListener('resize', render);
 /* =====================================================================
    Painel de configuração
    ===================================================================== */
+const TOGGLES = ['showDecimal', 'showLogmar', 'showJaeger', 'below20', 'inverted', 'isolate', 'duo', 'mouse'];
 const setupOpen = () => $('setup').classList.contains('open');
 function openSetup() { $('setup').classList.add('open'); syncForm(); drawCard(); }
 function closeSetup() { $('setup').classList.remove('open'); render(); }
@@ -397,16 +494,24 @@ function syncForm() {
   st.textContent = ppm ? `${fmt(S.physPxPerMm * 25.4, 0)} ppi · ${S.scrMethod}` : 'não configurada';
   st.className = 'status ' + (ppm ? 'ok' : 'bad');
   $('ruler').style.width = ppm ? `${100 * ppm}px` : '0';
-  $('dist').value = S.distanceM;
+  const imp = S.units === 'imperial';
+  $('units').value = S.units;
+  $('dist').value = imp ? +(S.distanceM / FT).toFixed(1) : S.distanceM;
+  $('dist').step = imp ? '0.5' : '0.05';
+  $('distUnit').textContent = imp ? 'pés' : 'm';
+  const presets = imp ? [10, 13, 16, 20].map((f) => [f * FT, `${f} pés`]) : [3, 4, 5, 6].map((m) => [m, `${m} m`]);
+  $('presets').innerHTML = presets.map(([m, t]) => `<button class="b" data-d="${m}">${t}</button>`).join('');
+  $('presets').querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => setDistance(+b.dataset.d)));
   $('distLabel').textContent = S.mirror ? 'Percurso tela → espelho → paciente' : 'Paciente → tela';
-  $('distStatus').textContent = `${fmt(S.distanceM, 2)} m`;
+  $('distStatus').textContent = fmtDist(S.distanceM);
   $('mirror').checked = S.mirror;
   $('dp').value = S.dpMm;
   $('live').checked = S.live;
   $('optotype').value = S.optotype;
   $('scale').value = S.scale;
   $('mode').value = S.mode;
-  $('duo').checked = S.duo;
+  $('notation').value = S.notation;
+  for (const id of TOGGLES) $(id).checked = S[id];
   const fs = $('focalStatus');
   fs.textContent = S.focalNorm ? 'calibrada' : 'estimativa genérica';
   fs.className = 'status ' + (S.focalNorm ? 'ok' : '');
@@ -436,16 +541,20 @@ $('saveCard').onclick = () => {
 };
 
 // --- distância e tabela
-const setDistance = (m) => { S.distanceM = Math.round(m * 100) / 100; save(); syncForm(); render(); };
-$('dist').onchange = () => { const v = parseFloat($('dist').value); if (v > 0) setDistance(v); };
-document.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => setDistance(+b.dataset.d)));
+const setDistance = (m) => { S.distanceM = Math.round(m * 1000) / 1000; save(); syncForm(); render(); };
+$('dist').onchange = () => {
+  const v = parseFloat(String($('dist').value).replace(',', '.'));
+  if (v > 0) setDistance(S.units === 'imperial' ? v * FT : v);
+};
+$('units').onchange = () => { S.units = $('units').value; save(); syncForm(); render(); };
+$('notation').onchange = () => { S.notation = $('notation').value; save(); render(); };
 $('mirror').onchange = () => { S.mirror = $('mirror').checked; save(); syncForm(); render(); };
 $('dp').onchange = () => { const v = parseFloat($('dp').value); if (v >= 40 && v <= 80) { S.dpMm = v; save(); } };
 $('live').onchange = () => { S.live = $('live').checked; save(); };
 $('optotype').onchange = () => { S.optotype = $('optotype').value; save(); shuffle(); };
 $('scale').onchange = () => { S.scale = $('scale').value; S.lineIdx = 0; chartTop = 0; save(); shuffle(); };
 $('mode').onchange = () => { S.mode = $('mode').value; save(); render(); };
-$('duo').onchange = () => { S.duo = $('duo').checked; save(); render(); };
+for (const id of TOGGLES) $(id).onchange = () => { S[id] = $(id).checked; save(); render(); };
 
 /* =====================================================================
    Câmera: MediaPipe Face Landmarker (478 pontos, incluindo as íris)

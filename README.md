@@ -86,9 +86,21 @@ Firefox ou Safari, no Windows, Mac ou Linux, sem instalar nada.
 | PgDn / → / ↓ / Espaço | Linha menor |
 | PgUp / ← / ↑ | Linha maior |
 | B ou `.` (botão de tela preta) | Sortear letras |
-| F5 (botão de apresentação) | Modo: uma linha / uma letra / várias linhas |
+| F5 (botão de apresentação) | Modo: tabela / coluna / linha / optótipo |
 | 1–9, 0 | Ir para uma linha |
-| M / D / H / F / C | Espelho / duocromo / informações / tela cheia / configurações |
+| M / D / I / L | Espelho / duocromo / branco sobre preto / isolar linha |
+| H / F / C | Informações / tela cheia / configurações |
+
+**Opções da tabela:**
+- **Optótipos:** letras Sloan, números, HOTV, figuras infantis (casa, coração,
+  quadrado, círculo), E direcional e C de Landolt (8 direções).
+- **Modos de visualização:** tabela completa, coluna única, linha única e
+  optótipo único.
+- **Notações:** Snellen em 20/x ou 6/x, com decimal, logMAR e Jaeger
+  (equivalência aproximada) opcionais.
+- **Outras:** linhas abaixo de 20/20, branco sobre preto, isolamento de
+  linha, duocromo, distância em metros ou pés.
+- **Mouse:** rolar troca a linha; clicar numa linha a marca.
 
 A detecção usa o MediaPipe Face Landmarker e precisa de internet na
 primeira vez, para baixar o modelo. Todo o processamento acontece no
