@@ -98,8 +98,7 @@ class OptotypePainter extends CustomPainter {
         case 'N':
           rect(0, 0, 1, 5);
           rect(4, 0, 1, 5);
-          canvas.drawLine(const Offset(0.6, 0), const Offset(4.4, 5),
-              stroke..strokeWidth = 1.28);
+          poly(const [Offset(0.5, 0), Offset(1.65, 0), Offset(4.5, 5), Offset(3.35, 5)]);
         case 'O':
           canvas.drawOval(ring, stroke);
         case 'V':
