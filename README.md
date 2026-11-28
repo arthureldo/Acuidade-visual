@@ -53,7 +53,51 @@ distância = focal_px × DP_mm / DP_px
 Optótipos disponíveis: letras Sloan (C D H K N O V Z, desenhadas em grade
 5×5) e E direcional. Há um modo espelho para teste com espelho.
 
-## Rodando o projeto
+## Versão para notebook (navegador + passador de slides)
+
+Arquivo único em [`docs/index.html`](docs/index.html). Roda no Chrome, Edge,
+Firefox ou Safari, no Windows, Mac ou Linux, sem instalar nada.
+
+**Abrir:** baixe o arquivo e dê dois cliques. Ou publique pelo GitHub Pages
+(Settings → Pages → *Deploy from a branch* → `main` / `/docs`) e acesse
+`https://arthureldo.github.io/Acuidade-visual/`.
+
+**Configurar** (tecla `C`):
+1. **Tela:** informe a diagonal em polegadas (ex.: 15,6) ou calibre com um
+   cartão. Confira com uma régua a barra de 100 mm. Use a tela onde a tabela
+   vai aparecer: se for monitor externo ou TV, configure nela.
+2. **Distância:** digite em metros ou meça com a câmera. Com espelho,
+   informe o percurso total; as letras saem invertidas.
+3. **Câmera (opcional):**
+   - *Calibrar a câmera* (uma vez por notebook): sente-se a 60 cm medidos
+     com régua. A íris (~11,7 mm) dá a escala da webcam.
+   - *Medir DP de perto*: o paciente olha para a tela a 50–80 cm. A DP é
+     calculada pela razão entre a distância dos olhos e o tamanho da íris,
+     sem depender da distância.
+   - *Medir distância*: com o paciente no lugar do exame,
+     distância = focal × DP / DP_em_pixels.
+   - Rostos pequenos (3–6 m) são encontrados com recortes ampliados da
+     imagem e depois acompanhados quadro a quadro.
+
+**Passador de slides:**
+
+| Tecla | Ação |
+|---|---|
+| PgDn / → / ↓ / Espaço | Linha menor |
+| PgUp / ← / ↑ | Linha maior |
+| B ou `.` (botão de tela preta) | Sortear letras |
+| F5 (botão de apresentação) | Modo: uma linha / uma letra / várias linhas |
+| 1–9, 0 | Ir para uma linha |
+| M / D / H / F / C | Espelho / duocromo / informações / tela cheia / configurações |
+
+A detecção usa o MediaPipe Face Landmarker e precisa de internet na
+primeira vez, para baixar o modelo. Todo o processamento acontece no
+computador; nenhuma imagem é enviada. A tabela em si funciona offline.
+
+Precisão observada em teste com imagem sintética numa câmera 720p: ~1 % a
+4 m e ~9 % a 6 m (a DP cai para ~9 px). Uma webcam 1080p melhora o alcance.
+
+## Rodando o projeto (app Flutter)
 
 Pré-requisitos: Flutter 3.27 ou mais novo. Para iOS, um Mac com Xcode.
 

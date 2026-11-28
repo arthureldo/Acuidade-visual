@@ -83,17 +83,18 @@ class OptotypePainter extends CustomPainter {
           canvas.drawArc(ring, gap, 2 * math.pi - 2 * gap, false, stroke);
         case 'D':
           rect(0, 0, 1, 5);
-          rect(1, 0, 1.5, 1);
-          rect(1, 4, 1.5, 1);
+          // Peças sobrepostas para não aparecer emenda no antisserrilhado.
+          rect(0.5, 0, 2.1, 1);
+          rect(0.5, 4, 2.1, 1);
           canvas.drawArc(ring, -math.pi / 2, math.pi, false, stroke);
         case 'H':
           rect(0, 0, 1, 5);
           rect(4, 0, 1, 5);
-          rect(1, 2, 3, 1);
+          rect(0.5, 2, 4, 1);
         case 'K':
           rect(0, 0, 1, 5);
-          poly(const [Offset(1, 1.95), Offset(3.6, 0), Offset(5, 0), Offset(1, 3.45)]);
-          poly(const [Offset(1.55, 2.95), Offset(2.45, 2.05), Offset(5, 5), Offset(3.75, 5)]);
+          poly(const [Offset(0.5, 2.32), Offset(3.6, 0), Offset(5, 0), Offset(0.5, 3.83)]);
+          poly(const [Offset(1.6, 2.6), Offset(2.3, 1.95), Offset(5, 5), Offset(3.75, 5)]);
         case 'N':
           rect(0, 0, 1, 5);
           rect(4, 0, 1, 5);
@@ -114,7 +115,7 @@ class OptotypePainter extends CustomPainter {
         case 'Z':
           rect(0, 0, 5, 1);
           rect(0, 4, 5, 1);
-          poly(const [Offset(3.7, 1), Offset(5, 1), Offset(1.3, 4), Offset(0, 4)]);
+          poly(const [Offset(3.823, 0.9), Offset(5.123, 0.9), Offset(1.177, 4.1), Offset(-0.123, 4.1)]);
       }
     }
     canvas.restore();
