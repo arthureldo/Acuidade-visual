@@ -21,8 +21,9 @@
   .row { display: flex; align-items: center; justify-content: center; }
   .multi { display: flex; flex-direction: column; align-items: center; }
   .multi .line { display: flex; align-items: center; position: relative; }
-  .multi .line .mark { position: absolute; left: -44px; top: 50%; transform: translateY(-50%);
-    width: 0; height: 0; border-top: 9px solid transparent; border-bottom: 9px solid transparent; border-left: 14px solid #c9c9c9; }
+  /* Seta que aponta a linha a ser lida: vermelha e grande para ver de longe. */
+  .multi .line .mark { position: absolute; top: 50%; width: 0; height: 0; border-style: solid; border-color: transparent;
+    border-left-color: #e00000; transform: translateY(-50%); }
   .multi .line .lbl { position: absolute; left: calc(100% + 36px); top: 50%; transform: translateY(-50%); font-size: 12px; color: #c4c4c4; white-space: nowrap; }
   .duo { position: absolute; inset: 0; display: flex; color: #000; }
   .duo > div { flex: 1; display: flex; align-items: center; justify-content: center; }
@@ -366,6 +367,12 @@ const MODES = ['chart', 'column', 'line', 'single'];
 const MODE_NAMES = { chart: 'tabela completa', column: 'coluna única', line: 'linha única', single: 'optótipo único' };
 const isMulti = () => S.mode === 'chart' || S.mode === 'column';
 
+/** Seta vermelha proporcional à linha: entre 40 e 110 px de altura. */
+function markHtml(hi) {
+  const h = Math.max(40, Math.min(110, hi)), w = h * 0.8, gap = Math.max(18, hi * 0.6);
+  return `<div class="mark" style="left:${-(w + gap)}px;border-width:${h / 2}px 0 ${h / 2}px ${w}px"></div>`;
+}
+
 function render() {
   const chart = $('chart');
   const ppm = cssPxPerMm();
@@ -383,7 +390,7 @@ function render() {
   const areaW = W / (S.duo ? 2 : 1);
   const sizeOf = (i) => heightMm(distMm, L[i]) * ppm;
   // Nos modos com várias linhas, reserva espaço lateral para a seta e os rótulos.
-  const usableW = areaW * (isMulti() && S.hud && !S.duo ? 0.6 : 0.92);
+  const usableW = areaW * (isMulti() && !S.duo ? 0.6 : 0.92);
   const fitCount = (h) => Math.min(5, Math.floor((usableW + h) / (2 * h)));
   const perLine = (h) => (S.mode === 'column' || S.mode === 'single' ? (h <= areaW * 0.9 ? 1 : 0) : fitCount(h));
   const flip = S.mirror ? 'transform:scaleX(-1);' : '';
@@ -409,7 +416,7 @@ function render() {
     const html = rows.map(({ i, hi, gap }) => {
       const hidden = S.isolate && i !== S.lineIdx ? 'visibility:hidden;' : '';
       return `<div class="line" data-i="${i}" style="margin-top:${gap}px;${hidden}">` +
-             `${i === S.lineIdx && S.hud ? '<div class="mark"></div>' : ''}${row(i, hi, perLine(hi))}` +
+             `${i === S.lineIdx ? markHtml(hi) : ''}${row(i, hi, perLine(hi))}` +
              `${S.hud ? `<div class="lbl">${label(L[i])}</div>` : ''}</div>`;
     }).join('');
     content = rows.length ? `<div class="multi" style="${flip}">${html}</div>` : null;
