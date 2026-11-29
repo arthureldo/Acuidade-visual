@@ -323,6 +323,23 @@ const SHAPES = {
   coracao: `<path ${ST} stroke-linejoin="round" d="M2.5 4.4L0.75 2.4C-0.1 1.4 0.6 0.5 1.5 0.5C2 0.5 2.4 0.85 2.5 1.3C2.6 0.85 3 0.5 3.5 0.5C4.4 0.5 5.1 1.4 4.25 2.4Z"/>`,
   quadrado: `<rect ${ST} x="0.5" y="0.5" width="4" height="4"/>`,
   circulo: `<circle ${ST} cx="2.5" cy="2.5" r="2"/>`,
+  balde:
+    '<path d="M0.95 1.75C0.95 -0.15 4.05 -0.15 4.05 1.75" fill="none" stroke="currentColor" stroke-width="0.45"/>' +
+    '<rect x="0.35" y="1.45" width="4.3" height="0.6"/>' +
+    '<polygon points="0.65,1.9 4.35,1.9 3.85,4.95 1.15,4.95"/>' +
+    '<rect x="0.95" y="2.7" width="3.1" height="0.28" style="fill:var(--optbg,#fff)"/>',
+  tridente:
+    '<rect x="2.2" y="0.5" width="0.6" height="4.5"/>' +
+    '<path d="M0.65 0.55V1.65Q0.65 2.25 1.25 2.25H3.75Q4.35 2.25 4.35 1.65V0.55" fill="none" stroke="currentColor" stroke-width="0.6"/>' +
+    '<polygon points="0.2,0.75 0.65,0 1.1,0.75"/><polygon points="2.05,0.7 2.5,-0.05 2.95,0.7"/><polygon points="3.9,0.75 4.35,0 4.8,0.75"/>',
+  castelo:
+    '<rect x="0.25" y="2.85" width="4.5" height="2.15"/>' +
+    '<rect x="0.25" y="1.45" width="1.25" height="1.6"/><rect x="3.5" y="1.45" width="1.25" height="1.6"/>' +
+    '<rect x="1.75" y="0.85" width="1.5" height="2.2"/>' +
+    '<rect x="0.25" y="1.1" width="0.35" height="0.45"/><rect x="0.7" y="1.1" width="0.35" height="0.45"/><rect x="1.15" y="1.1" width="0.35" height="0.45"/>' +
+    '<rect x="3.5" y="1.1" width="0.35" height="0.45"/><rect x="3.95" y="1.1" width="0.35" height="0.45"/><rect x="4.4" y="1.1" width="0.35" height="0.45"/>' +
+    '<rect x="1.75" y="0.5" width="0.4" height="0.45"/><rect x="2.3" y="0.5" width="0.4" height="0.45"/><rect x="2.85" y="0.5" width="0.4" height="0.45"/>' +
+    '<path d="M2 5V4.15A0.5 0.5 0 0 1 3 4.15V5Z" style="fill:var(--optbg,#fff)"/>',
   // Figuras de praia (silhuetas, desenho próprio)
   guardachuva:
     '<path d="M0.15 2.6C0.15 1.15 1.2 0.35 2.5 0.35C3.8 0.35 4.85 1.15 4.85 2.6Q4.27 2.05 3.68 2.6Q3.09 2.05 2.5 2.6Q1.91 2.05 1.32 2.6Q0.74 2.05 0.15 2.6Z"/>' +
@@ -349,7 +366,7 @@ const POOLS = {
   numbers: ['N2', 'N3', 'N4', 'N5', 'N6', 'N7', 'N8', 'N9'],
   hotv: ['H', 'O', 'T', 'V'],
   figures: ['casa', 'coracao', 'quadrado', 'circulo'],
-  beach: ['guardachuva', 'bola', 'peixe', 'golfinho'],
+  beach: ['guardachuva', 'bola', 'peixe', 'golfinho', 'balde', 'tridente', 'castelo'],
   E: [0, 90, 180, 270].map((d) => 'E:' + d),
   landolt: [0, 45, 90, 135, 180, 225, 270, 315].map((d) => 'L:' + d),
 };
