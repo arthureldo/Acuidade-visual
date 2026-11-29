@@ -206,7 +206,7 @@
 
     <section>
       <h2>Teclas (passador de slides)</h2>
-      <div class="hint" style="margin-bottom:6px">Logitech Spotlight: toque em avançar/voltar troca a linha; segurar ~0,6 s sorteia letras / troca o modo. Com o Logi Options+, o botão de cima pode ser configurado como clique do mouse: clique duplo troca o optótipo.</div>
+      <div class="hint" style="margin-bottom:6px">Logitech Spotlight: toque em avançar/voltar troca a linha; segurar ~0,6 s sorteia letras / troca o modo. Com o Logi Options+, o botão de cima pode ser configurado como clique do mouse: 2 cliques trocam o optótipo, 3 cliques ligam a coluna única.</div>
       <table class="keys">
         <tr><td><kbd>PgDn</kbd> <kbd>→</kbd> <kbd>↓</kbd> <kbd>Espaço</kbd></td><td>Linha menor</td></tr>
         <tr><td><kbd>PgUp</kbd> <kbd>←</kbd> <kbd>↑</kbd></td><td>Linha maior</td></tr>
@@ -215,6 +215,7 @@
         <tr><td><kbd>B</kbd> <kbd>.</kbd> (tela preta do passador)</td><td>Sortear outras letras</td></tr>
         <tr><td><kbd>F5</kbd> (botão de apresentação)</td><td>Alternar modo: tabela / coluna / linha / optótipo</td></tr>
         <tr><td><kbd>O</kbd> ou <b>clique duplo</b> na tabela</td><td>Trocar o optótipo (letras → números → HOTV → figuras infantis → figuras (praia e animais) → E → Landolt)</td></tr>
+        <tr><td><b>3 cliques</b> na tabela</td><td>Ligar/desligar a coluna única (optótipos na vertical)</td></tr>
         <tr><td><kbd>1</kbd>…<kbd>9</kbd> <kbd>0</kbd></td><td>Ir direto para uma linha</td></tr>
         <tr><td><kbd>M</kbd> espelho · <kbd>D</kbd> duocromo · <kbd>I</kbd> branco/preto · <kbd>L</kbd> isolar linha · <kbd>H</kbd> informações · <kbd>F</kbd> tela cheia · <kbd>C</kbd> configurações</td><td></td></tr>
       </table>
@@ -580,15 +581,30 @@ $('chart').addEventListener('wheel', (e) => {
   wheelAt = now;
   move(e.deltaY > 0 ? 1 : -1);
 }, { passive: false });
-// Clique duplo na tabela (mouse, touchpad ou botão do passador configurado como clique): troca o optótipo.
-// Detectado aqui mesmo, porque o primeiro clique pode redesenhar a linha e o navegador perde o 'dblclick'.
-let lastClickAt = -Infinity;
+// Cliques na tabela (mouse, touchpad ou o botão de cima do passador configurado como clique):
+//   1 clique  = marca a linha (tabela/coluna)
+//   2 cliques = troca o optótipo
+//   3 cliques = liga/desliga a coluna única
+// Contados aqui mesmo: o primeiro clique pode redesenhar a linha e o navegador perderia o 'dblclick'.
+let clickCount = 0, clickTimer = 0, modeBeforeColumn = null;
+function toggleColumn() {
+  if (S.mode === 'column') S.mode = modeBeforeColumn && modeBeforeColumn !== 'column' ? modeBeforeColumn : 'line';
+  else { modeBeforeColumn = S.mode; S.mode = 'column'; }
+  symbolsByLine = {}; save(); syncForm(); render(); toast(MODE_NAMES[S.mode]);
+}
 $('chart').addEventListener('click', (e) => {
-  const now = performance.now();
-  if (now - lastClickAt < 400) { lastClickAt = -Infinity; getSelection()?.removeAllRanges(); cycleOptotype(); return; }
-  lastClickAt = now;
-  const ln = S.mouse && e.target.closest('.line');
-  if (ln) { S.lineIdx = +ln.dataset.i; save(); render(); }
+  clickCount++;
+  clearTimeout(clickTimer);
+  if (clickCount === 1) {
+    const ln = S.mouse && e.target.closest('.line');
+    if (ln) { S.lineIdx = +ln.dataset.i; save(); render(); }
+  }
+  getSelection()?.removeAllRanges();
+  clickTimer = setTimeout(() => {
+    if (clickCount === 2) cycleOptotype();
+    else if (clickCount >= 3) toggleColumn();
+    clickCount = 0;
+  }, 400);
 });
 // Zoom do navegador muda o devicePixelRatio: redesenha.
 (function watchDpr() {

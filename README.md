@@ -96,6 +96,7 @@ Firefox ou Safari, no Windows, Mac ou Linux, sem instalar nada.
 | B ou `.` (botão de tela preta) | Sortear letras |
 | F5 (botão de apresentação) | Modo: tabela / coluna / linha / optótipo |
 | O ou clique duplo na tabela | Trocar o optótipo |
+| 3 cliques na tabela | Ligar/desligar a coluna única (vertical) |
 | 1–9, 0 | Ir para uma linha |
 | M / D / I / L | Espelho / duocromo / branco sobre preto / isolar linha |
 | H / F / C | Informações / tela cheia / configurações |
