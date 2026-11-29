@@ -14,8 +14,8 @@
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
 
   /* ---------- tabela ---------- */
-  #chart { user-select: none; -webkit-user-select: none; position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #fff; color: #000; }
-  #chart.inv { background: #000; color: #fff; }
+  #chart { user-select: none; -webkit-user-select: none; position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #fff; color: #000; --optbg: #fff; }
+  #chart.inv { background: #000; color: #fff; --optbg: #000; }
   #chart.inv ~ #gear { color: #444; }
   #chart.hide-cursor { cursor: none; }
   .row { display: flex; align-items: center; justify-content: center; }
@@ -27,7 +27,7 @@
   .multi .line .lbl { position: absolute; left: calc(100% + 36px); top: 50%; transform: translateY(-50%); font-size: 12px; color: #c4c4c4; white-space: nowrap; }
   .duo { position: absolute; inset: 0; display: flex; color: #000; }
   .duo > div { flex: 1; display: flex; align-items: center; justify-content: center; }
-  .duo .red { background: #d40000; } .duo .green { background: #00a03c; }
+  .duo .red { background: #d40000; --optbg: #d40000; } .duo .green { background: #00a03c; --optbg: #00a03c; }
   .msg { max-width: 640px; text-align: center; color: #777; font-size: 20px; line-height: 1.5; padding: 24px; }
   svg.opt { display: block; flex: none; overflow: hidden; }
 
@@ -179,7 +179,7 @@
       <div class="field"><label>Optótipo</label>
         <select id="optotype">
           <option value="letters">Letras (Sloan)</option><option value="numbers">Números</option>
-          <option value="hotv">HOTV</option><option value="figures">Figuras infantis</option>
+          <option value="hotv">HOTV</option><option value="figures">Figuras infantis</option><option value="beach">Figuras de praia</option>
           <option value="E">E direcional</option><option value="landolt">C de Landolt</option>
         </select></div>
       <div class="field"><label>Modo de visualização</label>
@@ -214,7 +214,7 @@
         <tr><td><b>Segurar</b> voltar (<kbd>←</kbd>/<kbd>PgUp</kbd>)</td><td>Trocar o modo de visualização</td></tr>
         <tr><td><kbd>B</kbd> <kbd>.</kbd> (tela preta do passador)</td><td>Sortear outras letras</td></tr>
         <tr><td><kbd>F5</kbd> (botão de apresentação)</td><td>Alternar modo: tabela / coluna / linha / optótipo</td></tr>
-        <tr><td><kbd>O</kbd> ou <b>clique duplo</b> na tabela</td><td>Trocar o optótipo (letras → números → HOTV → figuras → E → Landolt)</td></tr>
+        <tr><td><kbd>O</kbd> ou <b>clique duplo</b> na tabela</td><td>Trocar o optótipo (letras → números → HOTV → figuras → praia → E → Landolt)</td></tr>
         <tr><td><kbd>1</kbd>…<kbd>9</kbd> <kbd>0</kbd></td><td>Ir direto para uma linha</td></tr>
         <tr><td><kbd>M</kbd> espelho · <kbd>D</kbd> duocromo · <kbd>I</kbd> branco/preto · <kbd>L</kbd> isolar linha · <kbd>H</kbd> informações · <kbd>F</kbd> tela cheia · <kbd>C</kbd> configurações</td><td></td></tr>
       </table>
@@ -323,12 +323,33 @@ const SHAPES = {
   coracao: `<path ${ST} stroke-linejoin="round" d="M2.5 4.4L0.75 2.4C-0.1 1.4 0.6 0.5 1.5 0.5C2 0.5 2.4 0.85 2.5 1.3C2.6 0.85 3 0.5 3.5 0.5C4.4 0.5 5.1 1.4 4.25 2.4Z"/>`,
   quadrado: `<rect ${ST} x="0.5" y="0.5" width="4" height="4"/>`,
   circulo: `<circle ${ST} cx="2.5" cy="2.5" r="2"/>`,
+  // Figuras de praia (silhuetas, desenho próprio)
+  guardachuva:
+    '<path d="M0.15 2.6C0.15 1.15 1.2 0.35 2.5 0.35C3.8 0.35 4.85 1.15 4.85 2.6Q4.27 2.05 3.68 2.6Q3.09 2.05 2.5 2.6Q1.91 2.05 1.32 2.6Q0.74 2.05 0.15 2.6Z"/>' +
+    '<rect x="2.3" y="0" width="0.4" height="0.5"/>' +
+    '<path d="M2.5 2.3V4.15A0.6 0.6 0 0 1 1.3 4.15" fill="none" stroke="currentColor" stroke-width="0.7"/>',
+  bola:
+    '<circle cx="2.5" cy="2.5" r="2.4"/>' +
+    '<path style="fill:var(--optbg,#fff)" d="M2.5 0.35C1.2 1.2 0.95 3.8 2.5 4.65C1.75 3.6 1.75 1.4 2.5 0.35Z"/>' +
+    '<path style="fill:var(--optbg,#fff)" d="M2.5 0.35C3.8 1.2 4.05 3.8 2.5 4.65C3.25 3.6 3.25 1.4 2.5 0.35Z"/>' +
+    '<circle cx="2.5" cy="2.5" r="2.15" fill="none" stroke="currentColor" stroke-width="0.5"/>',
+  peixe:
+    '<ellipse cx="2.1" cy="2.5" rx="2" ry="1.35"/>' +
+    '<polygon points="3.5,2.5 4.95,1.2 4.6,2.5 4.95,3.8"/>' +
+    '<circle cx="1.05" cy="2.15" r="0.32" style="fill:var(--optbg,#fff)"/>',
+  golfinho:
+    '<path d="M0.85 3.85C1.3 2.6 2.3 1.65 3.45 1.75C4.05 1.8 4.5 2.1 4.75 2.5L4.98 2.75L4.4 2.85C4 2.92 3.75 3.15 3.4 3.3C2.6 3.62 1.75 3.55 1.2 4.05Z"/>' +
+    '<polygon points="1.05,3.7 0.05,3.15 0.5,3.95 0.2,4.8"/>' +
+    '<path d="M2.1 1.95L1.7 0.85L2.95 1.78Z"/>' +
+    '<polygon points="2.75,3.4 2.3,4.15 3.25,3.35"/>' +
+    '<circle cx="4.05" cy="2.3" r="0.15" style="fill:var(--optbg,#fff)"/>',
 };
 const POOLS = {
   letters: 'CDHKNOVZ'.split(''),
   numbers: ['N2', 'N3', 'N4', 'N5', 'N6', 'N7', 'N8', 'N9'],
   hotv: ['H', 'O', 'T', 'V'],
   figures: ['casa', 'coracao', 'quadrado', 'circulo'],
+  beach: ['guardachuva', 'bola', 'peixe', 'golfinho'],
   E: [0, 90, 180, 270].map((d) => 'E:' + d),
   landolt: [0, 45, 90, 135, 180, 225, 270, 315].map((d) => 'L:' + d),
 };
@@ -508,8 +529,8 @@ document.addEventListener('keyup', (e) => {
   held = null;
 });
 addEventListener('blur', () => { if (held) { clearTimeout(held.timer); held = null; } });
-const OPT_ORDER = ['letters', 'numbers', 'hotv', 'figures', 'E', 'landolt'];
-const OPT_NAMES = { letters: 'Letras (Sloan)', numbers: 'Números', hotv: 'HOTV', figures: 'Figuras infantis', E: 'E direcional', landolt: 'C de Landolt' };
+const OPT_ORDER = ['letters', 'numbers', 'hotv', 'figures', 'beach', 'E', 'landolt'];
+const OPT_NAMES = { letters: 'Letras (Sloan)', numbers: 'Números', hotv: 'HOTV', figures: 'Figuras infantis', beach: 'Figuras de praia', E: 'E direcional', landolt: 'C de Landolt' };
 function cycleOptotype() {
   S.optotype = OPT_ORDER[(OPT_ORDER.indexOf(S.optotype) + 1) % OPT_ORDER.length];
   save(); syncForm(); shuffle(); toast(OPT_NAMES[S.optotype]);
