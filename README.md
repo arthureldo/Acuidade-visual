@@ -102,7 +102,7 @@ Firefox ou Safari, no Windows, Mac ou Linux, sem instalar nada.
 
 **Opções da tabela:**
 - **Optótipos:** letras Sloan, números, HOTV, figuras infantis (casa, coração,
-  quadrado, círculo), figuras de praia (guarda-chuva, bola, peixe, golfinho, balde, tridente, castelo de areia), E direcional e C de Landolt (8 direções).
+  quadrado, círculo), figuras de praia (guarda-chuva, bola, peixe, golfinho, balde, tridente, castelo de areia), animais (cavalo, coelho, elefante, girafa, gato), E direcional e C de Landolt (8 direções).
 - **Modos de visualização:** tabela completa, coluna única, linha única e
   optótipo único.
 - **Notações:** Snellen em 20/x ou 6/x, com decimal, logMAR e Jaeger
