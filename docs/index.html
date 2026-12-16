@@ -215,7 +215,7 @@
         <tr><td><kbd>B</kbd> <kbd>.</kbd> (tela preta do passador)</td><td>Sortear outras letras</td></tr>
         <tr><td><kbd>F5</kbd> (botão de apresentação)</td><td>Alternar modo: tabela / coluna / linha / optótipo</td></tr>
         <tr><td><kbd>O</kbd> ou <b>clique duplo</b> na tabela</td><td>Trocar o optótipo (letras → números → HOTV → figuras infantis → figuras (praia e animais) → E → Landolt)</td></tr>
-        <tr><td><b>3 cliques</b> na tabela</td><td>Ligar/desligar a coluna única (optótipos na vertical)</td></tr>
+        <tr><td><kbd>V</kbd> ou <b>3 cliques</b> na tabela</td><td>Ligar/desligar a coluna única (optótipos na vertical)</td></tr>
         <tr><td><kbd>1</kbd>…<kbd>9</kbd> <kbd>0</kbd></td><td>Ir direto para uma linha</td></tr>
         <tr><td><kbd>M</kbd> espelho · <kbd>D</kbd> duocromo · <kbd>I</kbd> branco/preto · <kbd>L</kbd> isolar linha · <kbd>H</kbd> informações · <kbd>F</kbd> tela cheia · <kbd>C</kbd> configurações</td><td></td></tr>
       </table>
@@ -525,6 +525,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'm' || k === 'M') { S.mirror = !S.mirror; save(); syncForm(); render(); }
   else if (k === 'd' || k === 'D') { S.duo = !S.duo; save(); syncForm(); render(); }
   else if (k === 'o' || k === 'O') cycleOptotype();
+  else if (k === 'v' || k === 'V') toggleColumn();
   else if (k === 'i' || k === 'I') { S.inverted = !S.inverted; save(); syncForm(); render(); }
   else if (k === 'l' || k === 'L') { S.isolate = !S.isolate; save(); syncForm(); render(); }
   else if (k === 'h' || k === 'H') { S.hud = !S.hud; save(); render(); }
